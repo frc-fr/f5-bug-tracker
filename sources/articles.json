@@ -2095,8 +2095,8 @@
  },
  "K2200": {
   "url": "https://my.f5.com/manage/s/article/K2200",
-  "lastmod": "2026-11-24T19:07:44.000Z",
-  "updated": "2026-11-24",
+  "lastmod": "2026-12-01T19:36:25.000Z",
+  "updated": "2026-12-01",
   "data": {
    "bigip": [
     "21.1.0",
