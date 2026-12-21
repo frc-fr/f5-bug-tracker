@@ -1,3 +1,4 @@
 [
-  {"date": "2026-12-09", "version": "21.1.0.3", "kind": "fixed_added", "bugs": ["2391693"], "source": "bigip"}
+  {"date": "2026-12-09", "version": "21.1.0.3", "kind": "fixed_added", "bugs": ["2391693"], "source": "bigip"},
+  {"date": "2026-12-21", "version": "17.5.1.9", "kind": "fixed_added", "bugs": ["1485557"], "source": "bigip"}
 ]
