@@ -34,7 +34,8 @@ def test_known_facts_of_17_1_3_7():
         pytest.skip("17.1.3.7 not cached")
     page = read("bigip/17.1.3.7")
     bug = page.bugs["2201813"]
-    assert bug.fixed_versions == ["21.1.0", "21.0.0.2", "17.5.1.10", "17.1.3.6"]
+    # F5 adds the later fixes to the same bug.
+    assert {"21.1.0", "21.0.0.2", "17.5.1.10", "17.1.3.6"} <= set(bug.fixed_versions)
     assert bug.component == "Local Traffic Manager" and bug.behavior
     assert "2201813" in page.fixed["17.1.3.6"]
     assert "2524317" in page.known and page.bugs["2524317"].star

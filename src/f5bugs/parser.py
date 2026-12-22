@@ -63,6 +63,8 @@ RELEASE_INFO = re.compile(r"Release Information$", re.I)
 DETAIL_TITLE = re.compile(r"^\s*(\d{5,8})(?:-\d+)?\s*:\s*(.*)$", re.S)
 # F5 sometimes doubles the prefix ("CVECVE-2016-9063") or mistypes the year ("CVE-20919-8696").
 SECURITY = re.compile(r"CVE-\d{4,5}-\d+|vulnerabilit", re.I)
+# BIG-IP ASM imports the vulnerabilities other tools find: a bug of that feature is no vulnerability of BIG-IP.
+IMPORTED = re.compile(r"white ?hat|\bappscan\b|vulnerability (?:import|assessment)|generic vulnerability xml", re.I)
 CVE = re.compile(r"\s*\(?(?:CVE)*CVE-\d{4,5}-\d{4,}\b\)?,?", re.I)
 FIELDS = {
     "links to more info": "links", "component": "component", "symptoms": "symptoms", "conditions": "conditions",
@@ -72,6 +74,11 @@ FIELDS = {
 NONE = re.compile(r"^(?:none|n/a|none\.)$", re.I)
 SEVERITY = re.compile(r"^\d-(?:Critical|Major|Minor|Trivial|Blocking)$", re.I)
 BLOCKS = {"p", "div", "br", "li", "tr", "table", "h2", "h3", "h4", "hr"}
+
+
+def is_security(title: str) -> bool:
+    """A fix or an issue that is a vulnerability, by its title."""
+    return bool(SECURITY.search(title)) and ("CVE-" in title.upper() or not IMPORTED.search(title))
 
 
 def clean(text: str) -> str:
@@ -344,7 +351,7 @@ def parse_page(source: str, url: str = "") -> Page:
             row = dict(zip(columns, cells))
             description = row.get("description", cells[-1])
             bug_id = match.group(1)
-            if security or "cve" in columns or SECURITY.search(description):
+            if security or "cve" in columns or is_security(description):
                 page.skipped += 1
                 page.bugs.pop(bug_id, None)
                 if security or "cve" in columns:
@@ -386,10 +393,10 @@ def parse_page(source: str, url: str = "") -> Page:
             bug_id, title = match.groups()
             # A detail lists its bug too: one that no table lists is a table the code does not read.
             rowless = bug_id not in page.listed
-            if rowless and SECURITY.search(title):
+            if rowless and is_security(title):
                 note("left_out", "security", place(), [bug_id], "a vulnerability fix detailed without a table row")
             page.listed.setdefault(bug_id, (url, place()))
-            if SECURITY.search(title):
+            if is_security(title):
                 continue
             if bug_id not in page.bugs and not any(bug_id in ids for ids in page.fixed.values()) and bug_id not in page.known:
                 if not (rowless and fix_details):

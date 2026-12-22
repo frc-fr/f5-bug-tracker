@@ -330,3 +330,30 @@ def test_report_groups_follow_the_software_selector():
     """BIG-IP, F5OS-A, F5OS-C, then the shared notes of F5OS 2.x, named after both systems that show them."""
     from f5bugs.extract import GROUPS
     assert list(GROUPS.values()) == ["BIG-IP", "F5OS-A", "F5OS-C", "F5OS-A / F5OS-C (2.x)"]
+
+
+def test_a_bug_about_imported_vulnerabilities_is_not_a_security_fix():
+    from f5bugs.parser import is_security
+    assert not is_security("ASM REST: Unable to download Whitehat vulnerabilities")
+    assert not is_security("Generic vulnerability XML schema does not validate correctly")
+    assert not is_security("Support for F5 Web App Scanning in Vulnerability Import")
+    assert is_security("Multiple tcpdump vulnerabilities") and is_security("Qemu Vulnerability")
+    assert is_security("WhiteHat library vulnerability CVE-2020-1234")
+
+
+def test_an_article_is_rendered_again_once(monkeypatch):
+    import pytest
+    from f5bugs import kb
+    answers = [RuntimeError("slow"), "# K2200: text", RuntimeError("slow"), RuntimeError("slow")]
+
+    def once(name):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(kb, "render_once", once)
+    monkeypatch.setattr(kb, "RENDER_PAUSE", 0)
+    assert kb.render("K2200") == "# K2200: text"
+    with pytest.raises(RuntimeError):
+        kb.render("K2200")

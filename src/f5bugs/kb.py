@@ -25,6 +25,7 @@ import os
 import re
 import shlex
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -39,6 +40,9 @@ ARTICLES = ["K5903", "K9412", "K9502", "K4309", "K2200", "K21501912", "K86001294
 RENDERER_ENV = "F5BUGS_LIGHTPANDA"
 USER_AGENT_SUFFIX = "f5-bug-tracker/0.1 (+https://github.com/frc-fr/f5-bug-tracker)"
 RENDER_TIMEOUT = 150
+# my.f5.com is sometimes too slow to draw an article: one more try, after a pause.
+RENDER_TRIES = 2
+RENDER_PAUSE = 15
 ROW = re.compile(r"^\|(.*)\|\s*$")
 UPDATED = re.compile(r"Updated Date:\s*\*\*([A-Z][a-z]{2} \d{1,2}, \d{4})")
 
@@ -53,6 +57,17 @@ def renderer() -> List[str]:
 
 
 def render(name: str) -> str:
+    for attempt in range(1, RENDER_TRIES + 1):
+        try:
+            return render_once(name)
+        except (RuntimeError, subprocess.TimeoutExpired) as error:
+            if attempt == RENDER_TRIES:
+                raise
+            log.warning("%s: tried again: %s", name, error)
+            time.sleep(RENDER_PAUSE)
+
+
+def render_once(name: str) -> str:
     command = renderer() + [
         "fetch", "--user-agent-suffix", USER_AGENT_SUFFIX,
         "--wait-script", f"document.body && document.body.innerText.includes('{name}:') && document.body.innerText.includes('Updated Date')",
@@ -60,7 +75,8 @@ def render(name: str) -> str:
     ]
     result = subprocess.run(command, capture_output=True, text=True, timeout=RENDER_TIMEOUT)
     if f"# {name}:" not in result.stdout:
-        raise RuntimeError(f"{name}: rendering failed ({result.returncode})")
+        said = " ".join(result.stderr.split())[-200:]
+        raise RuntimeError(f"{name}: rendering failed ({result.returncode}) {said}".strip())
     return result.stdout
 
 
